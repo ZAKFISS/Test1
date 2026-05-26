@@ -1,0 +1,85 @@
+Прошу прощения, если предыдущий ответ сбил с толку. Формат .ini — это конфигурация для systemd (системного менеджера Linux), я добавил его как опцию, но вы правы, просили просто код и инструкцию для Linux. Давайте очистим всё.
+
+Вот чистый код для Linux (Raspberry Pi, Debian, Ubuntu) без всяких сервисов. Инструкция по скачиванию звуков и сам скрипт — только Python и команды терминала, которые вы уже знаете.
+
+---
+
+📥 Как перенести звуки на робота (Linux)
+
+С вашего компьютера (Linux/Mac/Windows с WSL) выполните:
+# Создайте папку на роботе
+ssh pi@IP_РОБОТА "mkdir -p /home/pi/sounds"
+
+# Скопируйте все .wav или .mp3 файлы из папки на ПК
+scp /путь/к/вашим/звукам/*.wav pi@IP_РОБОТА:/home/pi/sounds/
+
+Если файлы уже на роботе, просто положите их в /home/pi/sounds.
+
+---
+
+🎵 Скрипт (play_buttons.py)
+
+Создайте файл play_buttons.py в /home/pi/ и вставьте:
+#!/usr/bin/env python3
+import os
+import pygame.mixer
+from gpiozero import Button
+from signal import pause
+
+# Папка со звуками
+SOUND_DIR = "/home/pi/sounds/"
+
+# Сопоставление GPIO -> имя файла (подправьте под свои кнопки)
+BUTTONS = {
+    22: "sound1.wav",   # кнопка 1
+    23: "sound2.wav",   # кнопка 2
+    24: "sound3.wav",   # кнопка 3
+    25: "sound4.wav",   # кнопка 4
+}
+
+# Инициализация микшера
+pygame.mixer.init()
+
+# Загружаем звуки
+sounds = {}
+for pin, filename in BUTTONS.items():
+    path = os.path.join(SOUND_DIR, filename)
+    if os.path.exists(path):
+        sounds[pin] = pygame.mixer.Sound(path)
+        print(f"GPIO {pin}: {filename} загружен")
+    else:
+        print(f"GPIO {pin}: файл {path} не найден!")
+
+# Настраиваем кнопки
+for pin in BUTTONS:
+    btn = Button(pin)
+    btn.when_pressed = lambda p=pin: sounds[p].play() if p in sounds else None
+    print(f"Кнопка GPIO {pin} готова")
+
+print("Ожидание нажатий...")
+pause()
+
+---
+
+▶️ Как запустить
+
+1. Установите зависимости (на роботе):
+     sudo apt update
+   sudo apt install python3-pygame python3-gpiozero
+   2. Запустите скрипт:
+     python3 /home/pi/play_buttons.py
+   
+Остановить — Ctrl+C.
+
+---
+
+⚙️ Автозапуск (простой способ без systemd)
+
+Если хотите, чтобы скрипт запускался при включении, добавьте в crontab -e:
+@reboot python3 /home/pi/play_buttons.py &
+
+Это обычный Linux cron, никаких ini.
+
+---
+
+Извините за неуместное усложнение в прошлый раз. Теперь всё строго в Linux-стиле. Если что-то ещё нужно поправить – спрашивайте.
