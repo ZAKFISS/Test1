@@ -1,0 +1,100 @@
+Полная пошаговая инструкция по созданию ROS-пакета
+
+Шаг 1: Создаём пакет
+cd ~/catkin_ws/src
+catkin_create_pkg button_sound_player rospy std_msgs
+cd button_sound_player
+
+Шаг 2: Создаём папку scripts и копируем туда файл
+mkdir scripts
+cp ~/knopka.py scripts/button_sound_player.py
+chmod +x scripts/button_sound_player.py
+
+Шаг 3: Настраиваем package.xml
+nano package.xml
+
+Полностью удали всё и вставь это:
+<?xml version="1.0"?>
+<package format="2">
+  <name>button_sound_player</name>
+  <version>1.0.0</version>
+  <description>Плеер звука по кнопке D23</description>
+  <maintainer email="you@email.com">You</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+  <exec_depend>ffmpeg</exec_depend>
+
+</package>
+
+Сохрани (`Ctrl+O` → Enter → `Ctrl+X`)
+
+---
+
+Шаг 4: Настраиваем CMakeLists.txt
+nano CMakeLists.txt
+
+Полностью удали всё и вставь это:
+cmake_minimum_required(VERSION 3.0.2)
+project(button_sound_player)
+
+find_package(catkin REQUIRED COMPONENTS
+  rospy
+  std_msgs
+)
+
+catkin_package()
+
+include_directories(
+  ${catkin_INCLUDE_DIRS}
+)
+
+catkin_install_python(PROGRAMS
+  scripts/button_sound_player.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+
+Сохрани.
+
+---
+
+Шаг 5: Собираем пакет
+cd ~/catkin_ws
+catkin_make
+source devel/setup.bash
+
+---
+
+Шаг 6: Создаём launch-файл
+mkdir -p launch
+nano launch/button_sound.launch
+
+Вставь:
+<launch>
+  <node name="button_sound_player" 
+        pkg="button_sound_player" 
+        type="button_sound_player.py" 
+        output="screen"
+        respawn="true"/>
+</launch>
+
+---
+
+### Проверка
+rosrun button_sound_player button_sound_player.py
+
+Или через launch:roslaunch button_sound_player button_sound.launch
+
+---
+Шаг 7 ставим лаунч файл
+
+Переходим в директорию cd ../..
+После:
+
+# 1. Переходим в нужную папку
+cd /etc/ros/turtlebro.d
+
+# 2. Открываем/создаём файл
+sudo nano turtlebro.launch
